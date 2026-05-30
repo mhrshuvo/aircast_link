@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/auth_navigation"
+    app:startDestination="@id/auth_welcome">
+
+    <fragment
+        android:id="@+id/auth_welcome"
+        android:name="studio.aircast.link.ui.auth.AuthWelcomeFragment"
+        android:label="Welcome"
+        tools:layout="@layout/fragment_auth_welcome">
+        <action
+            android:id="@+id/action_welcome_to_login"
+            app:destination="@id/auth_login"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+        <action
+            android:id="@+id/action_welcome_to_register"
+            app:destination="@id/auth_register"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/auth_login"
+        android:name="studio.aircast.link.ui.auth.AuthLoginFragment"
+        android:label="Log In"
+        tools:layout="@layout/fragment_auth_login">
+        <action
+            android:id="@+id/action_login_to_register"
+            app:destination="@id/auth_register"
+            app:popUpTo="@id/auth_welcome"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/auth_register"
+        android:name="studio.aircast.link.ui.auth.AuthRegisterFragment"
+        android:label="Sign Up"
+        tools:layout="@layout/fragment_auth_register">
+        <action
+            android:id="@+id/action_register_to_login"
+            app:destination="@id/auth_login"
+            app:popUpTo="@id/auth_welcome"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+    </fragment>
+
+</navigation>

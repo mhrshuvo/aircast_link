@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "324425705668",
+    "project_id": "aircastlink",
+    "storage_bucket": "aircastlink.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:324425705668:android:fe2f7fec5ea7f0f4f34191",
+        "android_client_info": {
+          "package_name": "studio.aircast.link"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC9_zwvQ2X-fytFaBivuQpl81ai4czK9NQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

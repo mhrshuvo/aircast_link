@@ -1,0 +1,218 @@
+package studio.aircast.link.ui.auth
+
+import android.content.Intent
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.text.method.HideReturnsTransformationMethod
+import android.text.method.PasswordTransformationMethod
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.google.gson.Gson
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
+import studio.aircast.link.MainActivity
+import studio.aircast.link.R
+import studio.aircast.link.data.AuthManager
+import studio.aircast.link.data.api.AuthResponse
+import studio.aircast.link.data.api.ErrorResponse
+import studio.aircast.link.databinding.FragmentAuthLoginBinding
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+class AuthLoginFragment : Fragment() {
+
+    private var _binding: FragmentAuthLoginBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var authManager: AuthManager
+    private var isPasswordVisible = false
+
+    private val textWatcher = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            validateForm()
+        }
+        override fun afterTextChanged(s: Editable?) {}
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentAuthLoginBinding.inflate(inflater, container, false)
+        authManager = AuthManager.getInstance(requireContext())
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        // Setup Underline Highlighting Focus Listeners
+        setupFocusEffects()
+
+        // Setup TextWatchers
+        binding.inputEmail.addTextChangedListener(textWatcher)
+        binding.inputPassword.addTextChangedListener(textWatcher)
+
+        // Setup Submit Button Initial State
+        binding.btnSubmit.isEnabled = false
+
+        // Password Toggle Visibility
+        binding.inputPassword.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                binding.btnTogglePassword.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        binding.btnTogglePassword.setOnClickListener {
+            isPasswordVisible = !isPasswordVisible
+            if (isPasswordVisible) {
+                binding.inputPassword.transformationMethod = HideReturnsTransformationMethod.getInstance()
+                binding.btnTogglePassword.setImageResource(android.R.drawable.presence_offline) // standard Android resource eye closed
+            } else {
+                binding.inputPassword.transformationMethod = PasswordTransformationMethod.getInstance()
+                binding.btnTogglePassword.setImageResource(android.R.drawable.ic_menu_view) // eye open
+            }
+            // Move cursor to end
+            binding.inputPassword.setSelection(binding.inputPassword.text.length)
+        }
+
+        // Back button navigation
+        binding.btnBack.setOnClickListener {
+            findNavController().navigateUp()
+        }
+
+        // Submit action
+        binding.btnSubmit.setOnClickListener {
+            performLogin()
+        }
+
+        // Forgot password click
+        binding.btnForgotPassword.setOnClickListener {
+            Toast.makeText(context, "Please contact administrator to reset password", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun setupFocusEffects() {
+        binding.inputEmail.setOnFocusChangeListener { _, hasFocus ->
+            binding.lineEmail.setBackgroundColor(
+                if (hasFocus) androidx.core.content.ContextCompat.getColor(requireContext(), android.R.color.white)
+                else androidx.core.content.ContextCompat.getColor(requireContext(), R.color.purple_200)
+            )
+        }
+        binding.inputPassword.setOnFocusChangeListener { _, hasFocus ->
+            binding.linePassword.setBackgroundColor(
+                if (hasFocus) androidx.core.content.ContextCompat.getColor(requireContext(), android.R.color.white)
+                else androidx.core.content.ContextCompat.getColor(requireContext(), R.color.purple_200)
+            )
+        }
+    }
+
+    private fun validateForm() {
+        val email = binding.inputEmail.text.toString().trim()
+        val password = binding.inputPassword.text.toString().trim()
+        binding.btnSubmit.isEnabled = email.isNotEmpty() && password.isNotEmpty()
+    }
+
+    private fun performLogin() {
+        val email = binding.inputEmail.text.toString().trim()
+        val password = binding.inputPassword.text.toString().trim()
+
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            showError("Please enter a valid email address")
+            return
+        }
+
+        hideError()
+        setLoadingState(true)
+
+        val params = mapOf(
+            "email" to email,
+            "password" to password,
+            "device_id" to authManager.getDeviceId(requireContext()),
+            "device_type" to authManager.getDeviceType(),
+            "fcm_token" to authManager.getFcmToken()
+        )
+
+        authManager.getApiService().login(params).enqueue(object : Callback<AuthResponse> {
+            override fun onResponse(call: Call<AuthResponse>, response: Response<AuthResponse>) {
+                if (!isAdded) return
+                setLoadingState(false)
+
+                if (response.isSuccessful) {
+                    val authData = response.body()
+                    val token = authData?.accessToken ?: authData?.token
+                    val user = authData?.user
+
+                    if (token != null && user != null) {
+                        authManager.saveAuthToken(token)
+                        authManager.saveUser(user)
+                        Toast.makeText(context, "Welcome back, ${user.name}!", Toast.LENGTH_LONG).show()
+
+                        // Navigate to MainActivity and finish
+                        startActivity(Intent(requireActivity(), MainActivity::class.java))
+                        requireActivity().finish()
+                    } else {
+                        showError("Invalid server response format.")
+                    }
+                } else {
+                    val errorBody = response.errorBody()?.string()
+                    try {
+                        val errorResponse = Gson().fromJson(errorBody, ErrorResponse::class.java)
+                        val validationMsg = errorResponse.errors?.values?.firstOrNull()?.firstOrNull()
+                        showError(validationMsg ?: errorResponse.message ?: "Authentication failed.")
+                    } catch (e: Exception) {
+                        showError("Incorrect email or password. (Status code: ${response.code()})")
+                    }
+                }
+            }
+
+            override fun onFailure(call: Call<AuthResponse>, t: Throwable) {
+                if (!isAdded) return
+                setLoadingState(false)
+
+                when (t) {
+                    is ConnectException, is UnknownHostException -> {
+                        showError("Could not connect to Laravel backend.\nBase URL: ${authManager.getBaseUrl()}\nEnsure server is running and device is on the same Wi-Fi.")
+                    }
+                    is SocketTimeoutException -> {
+                        showError("Connection timed out. Check your backend status.")
+                    }
+                    else -> {
+                        showError("Network error: ${t.localizedMessage ?: "Unknown error"}")
+                    }
+                }
+            }
+        })
+    }
+
+    private fun setLoadingState(isLoading: Boolean) {
+        binding.progressLoader.visibility = if (isLoading) View.VISIBLE else View.GONE
+        binding.btnSubmit.isEnabled = !isLoading
+        binding.inputEmail.isEnabled = !isLoading
+        binding.inputPassword.isEnabled = !isLoading
+    }
+
+    private fun showError(msg: String) {
+        binding.txtError.text = msg
+        binding.txtError.visibility = View.VISIBLE
+    }
+
+    private fun hideError() {
+        binding.txtError.visibility = View.GONE
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

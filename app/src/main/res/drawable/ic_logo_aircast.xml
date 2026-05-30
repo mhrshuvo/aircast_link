@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    
+    <!-- Outer Triangle -->
+    <path
+        android:pathData="M 50,8 L 92,82 L 8,82 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeAlpha="0.9"
+        android:fillColor="#1A000000" />
+        
+    <!-- Second Triangle -->
+    <path
+        android:pathData="M 50,20 L 84,78 L 16,78 Z"
+        android:strokeColor="#00F2FE"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.8"
+        android:fillColor="#15000000" />
+        
+    <!-- Third Triangle -->
+    <path
+        android:pathData="M 50,32 L 76,74 L 24,74 Z"
+        android:strokeColor="#7F00FF"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.7"
+        android:fillColor="#10000000" />
+        
+    <!-- Center Dot/Core -->
+    <path
+        android:pathData="M 50,44 L 68,70 L 32,70 Z"
+        android:strokeColor="#E100FF"
+        android:strokeWidth="1.5"
+        android:strokeAlpha="0.6"
+        android:fillColor="#20FFFFFF" />
+        
+</vector>
