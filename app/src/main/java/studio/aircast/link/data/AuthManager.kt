@@ -10,6 +10,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import studio.aircast.link.data.api.AuthApiService
 import studio.aircast.link.data.api.User
 import java.util.concurrent.TimeUnit
+import studio.aircast.link.BuildConfig
 
 class AuthManager private constructor(context: Context) {
 
@@ -48,7 +49,7 @@ class AuthManager private constructor(context: Context) {
         private const val KEY_BASE_URL = "api_base_url"
         
         // Configured to default to the Laravel dev server IP on the local Wi-Fi network
-        private const val DEFAULT_BASE_URL = "http://192.168.31.242:8000/api/"
+        private val DEFAULT_BASE_URL = BuildConfig.DEFAULT_BASE_URL
 
         @Volatile
         private var INSTANCE: AuthManager? = null

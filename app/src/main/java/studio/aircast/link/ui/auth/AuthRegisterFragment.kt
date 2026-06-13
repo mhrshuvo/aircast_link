@@ -174,8 +174,8 @@ class AuthRegisterFragment : Fragment() {
             return
         }
 
-        if (password.length < 6) {
-            showError("Password must be at least 6 characters")
+        if (password.length < 8) {
+            showError("Password must be at least 8 characters")
             return
         }
 
@@ -191,7 +191,7 @@ class AuthRegisterFragment : Fragment() {
             "name" to name,
             "email" to email,
             "password" to password,
-            "password_confirmation" to confirmPassword,
+            "confirm_password" to confirmPassword,
             "device_id" to authManager.getDeviceId(requireContext()),
             "device_type" to authManager.getDeviceType(),
             "fcm_token" to authManager.getFcmToken()
@@ -204,29 +204,34 @@ class AuthRegisterFragment : Fragment() {
 
                 if (response.isSuccessful) {
                     val authData = response.body()
-                    val token = authData?.accessToken ?: authData?.token
-                    val user = authData?.user
+                    if (authData != null && authData.success) {
+                        val token = authData.accessToken ?: authData.token
+                        val user = authData.user
 
-                    if (token != null && user != null) {
-                        authManager.saveAuthToken(token)
-                        authManager.saveUser(user)
-                        Toast.makeText(context, "Registration successful! Welcome, ${user.name}!", Toast.LENGTH_LONG).show()
+                        if (token != null && user != null) {
+                            authManager.saveAuthToken(token)
+                            authManager.saveUser(user)
+                            Toast.makeText(context, "Registration successful! Welcome, ${user.name}!", Toast.LENGTH_LONG).show()
 
-                        // Navigate to MainActivity and finish
-                        startActivity(Intent(requireActivity(), MainActivity::class.java))
-                        requireActivity().finish()
+                            // Navigate to MainActivity and finish
+                            startActivity(Intent(requireActivity(), MainActivity::class.java))
+                            requireActivity().finish()
+                        } else {
+                            showError("Invalid server response format.")
+                        }
                     } else {
-                        showError("Invalid server response format.")
+                        showError(authData?.message ?: "Registration failed.")
                     }
                 } else {
                     val errorBody = response.errorBody()?.string()
+                    android.util.Log.e("AuthRegister", "Registration failed. Code: ${response.code()}, Body: $errorBody")
                     try {
                         val errorResponse = Gson().fromJson(errorBody, ErrorResponse::class.java)
-                        // Try to fetch specific Laravel validation errors
                         val validationMsg = errorResponse.errors?.values?.firstOrNull()?.firstOrNull()
-                        showError(validationMsg ?: errorResponse.message ?: "Registration failed.")
+                        showError(validationMsg ?: errorResponse.message ?: "Registration failed (Status code: ${response.code()})")
                     } catch (e: Exception) {
-                        showError("Registration failed. (Status code: ${response.code()})")
+                        val snippet = if (errorBody != null && errorBody.length > 150) errorBody.substring(0, 150) + "..." else errorBody
+                        showError("Registration failed: ${snippet ?: "Status code: ${response.code()}"}")
                     }
                 }
             }

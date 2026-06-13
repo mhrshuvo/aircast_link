@@ -150,28 +150,34 @@ class AuthLoginFragment : Fragment() {
 
                 if (response.isSuccessful) {
                     val authData = response.body()
-                    val token = authData?.accessToken ?: authData?.token
-                    val user = authData?.user
+                    if (authData != null && authData.success) {
+                        val token = authData.accessToken ?: authData.token
+                        val user = authData.user
 
-                    if (token != null && user != null) {
-                        authManager.saveAuthToken(token)
-                        authManager.saveUser(user)
-                        Toast.makeText(context, "Welcome back, ${user.name}!", Toast.LENGTH_LONG).show()
+                        if (token != null && user != null) {
+                            authManager.saveAuthToken(token)
+                            authManager.saveUser(user)
+                            Toast.makeText(context, "Welcome back, ${user.name}!", Toast.LENGTH_LONG).show()
 
-                        // Navigate to MainActivity and finish
-                        startActivity(Intent(requireActivity(), MainActivity::class.java))
-                        requireActivity().finish()
+                            // Navigate to MainActivity and finish
+                            startActivity(Intent(requireActivity(), MainActivity::class.java))
+                            requireActivity().finish()
+                        } else {
+                            showError("Invalid server response format.")
+                        }
                     } else {
-                        showError("Invalid server response format.")
+                        showError(authData?.message ?: "Authentication failed.")
                     }
                 } else {
                     val errorBody = response.errorBody()?.string()
+                    android.util.Log.e("AuthLogin", "Login failed. Code: ${response.code()}, Body: $errorBody")
                     try {
                         val errorResponse = Gson().fromJson(errorBody, ErrorResponse::class.java)
                         val validationMsg = errorResponse.errors?.values?.firstOrNull()?.firstOrNull()
-                        showError(validationMsg ?: errorResponse.message ?: "Authentication failed.")
+                        showError(validationMsg ?: errorResponse.message ?: "Authentication failed (Status code: ${response.code()})")
                     } catch (e: Exception) {
-                        showError("Incorrect email or password. (Status code: ${response.code()})")
+                        val snippet = if (errorBody != null && errorBody.length > 150) errorBody.substring(0, 150) + "..." else errorBody
+                        showError("Incorrect email or password: ${snippet ?: "Status code: ${response.code()}"}")
                     }
                 }
             }
